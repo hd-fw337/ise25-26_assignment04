@@ -17,6 +17,7 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -84,20 +85,37 @@ public class PosServiceImpl implements PosService {
      * Note: This is a stub implementation and should be replaced with real mapping logic.
      */
     private @NonNull Pos convertOsmNodeToPos(@NonNull OsmNode osmNode) {
-        if (osmNode.nodeId().equals(5589879349L)) {
-            return Pos.builder()
-                    .name("Rada Coffee & Rösterei")
-                    .description("Caffé und Rösterei")
-                    .type(PosType.CAFE)
-                    .campus(CampusType.ALTSTADT)
-                    .street("Untere Straße")
-                    .houseNumber("21")
-                    .postalCode(69117)
-                    .city("Heidelberg")
-                    .build();
-        } else {
+        Map<String, String> tags = osmNode.tags();
+        String name = tags.get("name");
+        if (name == null) {
             throw new OsmNodeMissingFieldsException(osmNode.nodeId());
         }
+
+        // Basic POS information
+        Pos.PosBuilder posBuilder = Pos.builder()
+                .name(name)
+                .description(tags.get("short_name"))
+                .type(getPosTypeFromAmenity(tags.get("amenity")))
+                .campus(CampusType.ALTSTADT); // Assuming Altstadt for this example
+
+        // Address information
+        posBuilder.street(tags.get("addr:street"))
+                .houseNumber(tags.get("addr:housenumber"))
+                .postalCode(tags.get("addr:postcode") != null ? Integer.parseInt(tags.get("addr:postcode")) : null)
+                .city(tags.get("addr:city"));
+
+        return posBuilder.build();
+    }
+
+    private PosType getPosTypeFromAmenity(String amenity) {
+        if (amenity == null) {
+            return PosType.OTHER;
+        }
+        return switch (amenity) {
+            case "cafe" -> PosType.CAFE;
+            case "bar" -> PosType.BAR;
+            default -> PosType.OTHER;
+        };
     }
 
     /**

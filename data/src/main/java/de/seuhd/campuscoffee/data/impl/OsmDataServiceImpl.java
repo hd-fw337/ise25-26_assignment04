@@ -7,6 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
+import java.util.Map;
+
 /**
  * OSM import service.
  */
@@ -23,6 +25,15 @@ class OsmDataServiceImpl implements OsmDataService {
         if (nodeId.equals(5589879349L)) {
             return OsmNode.builder()
                     .nodeId(nodeId)
+                    .tags(Map.of(
+                            "addr:city", "Heidelberg",
+                            "addr:housenumber", "21",
+                            "addr:postcode", "69117",
+                            "addr:street", "Untere Straße",
+                            "amenity", "cafe",
+                            "name", "Rada Coffee & Rösterei",
+                            "short_name", "Rada"
+                    ))
                     .build();
         } else {
             // For any other node ID, throw not found exception
