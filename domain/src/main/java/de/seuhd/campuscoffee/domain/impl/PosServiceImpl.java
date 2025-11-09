@@ -17,6 +17,7 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -84,20 +85,37 @@ public class PosServiceImpl implements PosService {
      * Note: This is a stub implementation and should be replaced with real mapping logic.
      */
     private @NonNull Pos convertOsmNodeToPos(@NonNull OsmNode osmNode) {
-        if (osmNode.nodeId().equals(5589879349L)) {
-            return Pos.builder()
-                    .name("Rada Coffee & Rösterei")
-                    .description("Caffé und Rösterei")
-                    .type(PosType.CAFE)
-                    .campus(CampusType.ALTSTADT)
-                    .street("Untere Straße")
-                    .houseNumber("21")
-                    .postalCode(69117)
-                    .city("Heidelberg")
-                    .build();
-        } else {
+        Map<String, String> tags = osmNode.tags();
+
+        String name = tags.getOrDefault("name:de", tags.get("name"));
+        if (name == null) {
             throw new OsmNodeMissingFieldsException(osmNode.nodeId());
         }
+
+        // For simplicity, we'll just use a hardcoded campus for now.
+        // A real implementation might use the coordinates to determine the campus.
+        CampusType campus = CampusType.ALTSTADT;
+
+        PosType type;
+        String amenity = tags.get("amenity");
+        if ("cafe".equals(amenity)) {
+            type = PosType.CAFE;
+        } else {
+            // Default or other logic to determine type
+            type = PosType.CAFE;
+        }
+
+
+        return Pos.builder()
+                .name(name)
+                .description(tags.getOrDefault("description", ""))
+                .type(type)
+                .campus(campus)
+                .street(tags.get("addr:street"))
+                .houseNumber(tags.get("addr:housenumber"))
+                .postalCode(Integer.parseInt(tags.get("addr:postcode")))
+                .city(tags.get("addr:city"))
+                .build();
     }
 
     /**
