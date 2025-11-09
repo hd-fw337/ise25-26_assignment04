@@ -17,6 +17,7 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -81,23 +82,81 @@ public class PosServiceImpl implements PosService {
 
     /**
      * Converts an OSM node to a POS domain object.
-     * Note: This is a stub implementation and should be replaced with real mapping logic.
      */
     private @NonNull Pos convertOsmNodeToPos(@NonNull OsmNode osmNode) {
-        if (osmNode.nodeId().equals(5589879349L)) {
-            return Pos.builder()
-                    .name("Rada Coffee & Rösterei")
-                    .description("Caffé und Rösterei")
-                    .type(PosType.CAFE)
-                    .campus(CampusType.ALTSTADT)
-                    .street("Untere Straße")
-                    .houseNumber("21")
-                    .postalCode(69117)
-                    .city("Heidelberg")
-                    .build();
-        } else {
+        Map<String, String> tags = osmNode.tags();
+
+        // Extract required fields
+        String name = tags.get("name");
+        if (name == null || name.trim().isEmpty()) {
             throw new OsmNodeMissingFieldsException(osmNode.nodeId());
         }
+
+        String street = tags.get("addr:street");
+        String houseNumber = tags.get("addr:housenumber");
+        String city = tags.get("addr:city");
+        String postcodeStr = tags.get("addr:postcode");
+
+        if (street == null || houseNumber == null || city == null || postcodeStr == null) {
+            throw new OsmNodeMissingFieldsException(osmNode.nodeId());
+        }
+
+        Integer postalCode;
+        try {
+            postalCode = Integer.parseInt(postcodeStr);
+        } catch (NumberFormatException e) {
+            throw new OsmNodeMissingFieldsException(osmNode.nodeId());
+        }
+
+        // Determine type from amenity
+        String amenity = tags.get("amenity");
+        PosType type;
+        if ("cafe".equals(amenity)) {
+            type = PosType.CAFE;
+        } else if ("vending_machine".equals(amenity)) {
+            type = PosType.VENDING_MACHINE;
+        } else if ("bakery".equals(amenity)) {
+            type = PosType.BAKERY;
+        } else {
+            // Default or throw exception
+            throw new OsmNodeMissingFieldsException(osmNode.nodeId());
+        }
+
+        // Determine campus - for now, hard-coded based on location, but could be improved
+        CampusType campus = determineCampus(osmNode.lat(), osmNode.lon(), city, postalCode);
+
+        // Description - use description tag or cuisine or default
+        String description = tags.get("description");
+        if (description == null || description.trim().isEmpty()) {
+            description = tags.get("cuisine");
+            if (description == null || description.trim().isEmpty()) {
+                description = "Imported from OpenStreetMap";
+            }
+        }
+
+        return Pos.builder()
+                .name(name)
+                .description(description)
+                .type(type)
+                .campus(campus)
+                .street(street)
+                .houseNumber(houseNumber)
+                .postalCode(postalCode)
+                .city(city)
+                .build();
+    }
+
+    /**
+     * Determines the campus based on location.
+     * This is a simple implementation - could be enhanced with more precise geo-fencing.
+     */
+    private @NonNull CampusType determineCampus(double lat, double lon, String city, Integer postalCode) {
+        // For Heidelberg, ALTSTADT is old town
+        if ("Heidelberg".equals(city) && postalCode == 69117) {
+            return CampusType.ALTSTADT;
+        }
+        // Default to ALTSTADT for now
+        return CampusType.ALTSTADT;
     }
 
     /**

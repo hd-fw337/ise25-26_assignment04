@@ -1,6 +1,9 @@
 package de.seuhd.campuscoffee.systest;
 
+import de.seuhd.campuscoffee.api.dtos.PosDto;
+import de.seuhd.campuscoffee.domain.model.CampusType;
 import de.seuhd.campuscoffee.domain.model.Pos;
+import de.seuhd.campuscoffee.domain.model.PosType;
 import de.seuhd.campuscoffee.domain.tests.TestFixtures;
 import org.junit.jupiter.api.Test;
 import java.util.List;
@@ -78,5 +81,19 @@ public class PosSystemTests extends AbstractSysTest {
                 .usingRecursiveComparison()
                 .ignoringFields("createdAt", "updatedAt")
                 .isEqualTo(posToUpdate);
+    }
+
+    @Test
+    void importPosFromOsm() {
+        PosDto importedPos = TestUtils.importPosFromOsm(5589879349L);
+
+        assertThat(importedPos.name()).isEqualTo("Rada Coffee & Rösterei");
+        assertThat(importedPos.description()).isEqualTo("Rada");
+        assertThat(importedPos.type()).isEqualTo(PosType.CAFE);
+        assertThat(importedPos.campus()).isEqualTo(CampusType.ALTSTADT);
+        assertThat(importedPos.street()).isEqualTo("Untere Straße");
+        assertThat(importedPos.houseNumber()).isEqualTo("21");
+        assertThat(importedPos.postalCode()).isEqualTo(69117);
+        assertThat(importedPos.city()).isEqualTo("Heidelberg");
     }
 }
